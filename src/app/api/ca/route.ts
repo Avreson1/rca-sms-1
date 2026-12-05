@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import { requireRole, requireRoleSession } from "@/lib/auth/guard";
 import { guardianScope } from "@/lib/auth/guardian-links";
 import { databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
@@ -198,7 +199,7 @@ export async function GET(request: Request) {
       if (isUuid) {
         armQuery = armQuery.eq("id", targetClass);
       } else {
-        armQuery = armQuery.or(`name.eq."${targetClass}",id.eq."${targetClass}"`);
+        armQuery = armQuery.or(`name.eq.${orValue(targetClass)},id.eq.${orValue(targetClass)}`);
       }
       const { data: matchedArm } = await armQuery.maybeSingle();
       if (matchedArm) {
@@ -212,17 +213,17 @@ export async function GET(request: Request) {
       const orConditions: string[] = [];
       if (effectiveName) {
         const cleanName = effectiveName.trim();
-        orConditions.push(`class_name.eq."${cleanName}"`);
-        orConditions.push(`class_name.ilike."${cleanName}%"`);
+        orConditions.push(`class_name.eq.${orValue(cleanName)}`);
+        orConditions.push(`class_name.ilike.${orValue(escapeLike(cleanName) + "%")}`);
         const noSpaces = cleanName.replace(/\s+/g, "");
         if (noSpaces !== cleanName) {
-          orConditions.push(`class_name.ilike."${noSpaces}%"`);
+          orConditions.push(`class_name.ilike.${orValue(escapeLike(noSpaces) + "%")}`);
         }
         // Base stream without trailing arm designation (e.g. "SS 2A" -> "SS 2")
         const baseStream = cleanName.replace(/\s*[A-Z]$/i, "").trim();
         if (baseStream && baseStream !== cleanName) {
-          orConditions.push(`class_name.eq."${baseStream}"`);
-          orConditions.push(`class_name.ilike."${baseStream}%"`);
+          orConditions.push(`class_name.eq.${orValue(baseStream)}`);
+          orConditions.push(`class_name.ilike.${orValue(escapeLike(baseStream) + "%")}`);
         }
       }
 
@@ -401,7 +402,7 @@ export async function POST(request: Request) {
   const { data: student, error: lookupError } = await supabase
     .from("students")
     .select("id, full_name, class_name, admission_no")
-    .ilike("admission_no", admissionNo)
+    .ilike("admission_no", escapeLike(admissionNo))
     .maybeSingle<{ id: string; full_name: string; class_name: string; admission_no: string }>();
 
   if (lookupError) return NextResponse.json({ success: false, error: lookupError.message }, { status: 502 });

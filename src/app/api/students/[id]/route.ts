@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import { requireRole } from "@/lib/auth/guard";
 import { databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
 import { filterStudentColumns } from "@/lib/supabase/schema-guards";
@@ -85,7 +86,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const { data: dupStudent, error: dupErr } = await supabase
         .from("students")
         .select("id")
-        .ilike("admission_no", normalizedAdm)
+        .ilike("admission_no", escapeLike(normalizedAdm))
         .neq("id", existing.id)
         .maybeSingle();
 

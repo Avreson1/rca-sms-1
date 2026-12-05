@@ -1,4 +1,5 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { escapeLike } from "@/lib/supabase/filters";
 
 /**
  * Decides whether an already-issued session cookie is still good. Suspension,
@@ -16,7 +17,7 @@ export async function isAppAccountSessionCurrent(username: string, epoch: number
   const { data, error } = await supabase
     .from("app_accounts")
     .select("status, token_epoch")
-    .ilike("username", username)
+    .ilike("username", escapeLike(username))
     .maybeSingle<{ status: string; token_epoch: number }>();
 
   if (error) return true;

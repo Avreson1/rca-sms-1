@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import type { UserRole } from "@/lib/rbac";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { guardianScope } from "@/lib/auth/guardian-links";
@@ -213,7 +214,7 @@ export async function POST(request: Request) {
   const { data: pupil, error: pupilError } = await supabase
     .from("students")
     .select("id, full_name, admission_no, class_name")
-    .ilike("admission_no", admissionNo)
+    .ilike("admission_no", escapeLike(admissionNo))
     .maybeSingle();
   if (pupilError) {
     return NextResponse.json({ success: false, error: pupilError.message }, { status: 502 });

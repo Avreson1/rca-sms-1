@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { databaseSetupRequired, databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -135,7 +136,7 @@ export async function GET(request: Request) {
   const location = text(params.get("location"), 120);
   if (location) query = query.eq("location", location);
   const search = text(params.get("q"), 200);
-  if (search) query = query.ilike("item_name", `%${search}%`);
+  if (search) query = query.ilike("item_name", `%${escapeLike(search)}%`);
 
   const { data, error } = await query;
   if (error) return databaseSetupRequired(error, SQL_FILE) ?? NextResponse.json({ success: false, error: error.message }, { status: 502 });

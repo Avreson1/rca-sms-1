@@ -14,13 +14,15 @@ type Attempt = { failures: number[]; blockedUntil: number };
 const attempts = new Map<string, Attempt>();
 
 /**
- * Render terminates TLS in front of the app and appends the caller's address,
- * so the first entry of x-forwarded-for is the client and the rest are proxies.
+ * The platform's proxy appends the address it actually saw to the END of
+ * x-forwarded-for. Anything to the left was supplied by the client and can be
+ * forged to dodge the lockout, so the last entry is the only one trusted.
  */
 export function requestClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  if (first) return first;
+  const parts = forwarded?.split(",").map((part) => part.trim()).filter(Boolean) ?? [];
+  const last = parts[parts.length - 1];
+  if (last) return last;
   return request.headers.get("x-real-ip") ?? "unknown-ip";
 }
 

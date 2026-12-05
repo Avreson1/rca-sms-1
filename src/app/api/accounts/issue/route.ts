@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { isEnvironmentUsername } from "@/lib/auth/accounts";
 import {
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
   const { data: pupil, error: pupilError } = await supabase
     .from("students")
     .select("admission_no, full_name")
-    .or(`admission_no.eq.${username},admission_no.ilike.${username}`)
+    .or(`admission_no.eq.${orValue(username)},admission_no.ilike.${orValue(escapeLike(username))}`)
     .limit(1)
     .maybeSingle();
 

@@ -28,7 +28,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run automated unit tests
-        run: npx tsx --test src/lib/promotion-engine.test.ts src/lib/payment-verification.test.ts
+        run: npx tsx --test src/lib/promotion-engine.test.ts src/lib/payment-verification.test.ts src/lib/supabase/filters.test.ts src/lib/auth/session.test.ts
 
       - name: Lint
         # Pinned with safety margin against baseline warning count

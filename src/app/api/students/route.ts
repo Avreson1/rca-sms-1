@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import { randomUUID } from "node:crypto";
 import { requireRole, requireRoleSession } from "@/lib/auth/guard";
 import { guardianScope } from "@/lib/auth/guardian-links";
@@ -245,7 +246,7 @@ export async function PATCH(request: Request) {
 
   // Check unique duplicate
   if (updateData.admission_no && (updateData.admission_no as string).toLowerCase() !== existing.admission_no.toLowerCase()) {
-    const { data: dup } = await supabase.from("students").select("id").ilike("admission_no", updateData.admission_no as string).neq("id", existing.id).maybeSingle();
+    const { data: dup } = await supabase.from("students").select("id").ilike("admission_no", escapeLike(updateData.admission_no as string)).neq("id", existing.id).maybeSingle();
     if (dup) return NextResponse.json({ success: false, error: "Admission number already assigned to another pupil" }, { status: 409 });
   }
 

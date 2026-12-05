@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { databaseSetupRequired, databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
@@ -145,7 +146,7 @@ export async function GET(request: Request) {
 
   let query = supabase.from("timetable_entries").select(COLUMNS).eq("session", session).eq("term", term);
   if (className) query = query.eq("class_name", className);
-  if (teacher) query = query.or(`teacher_name.ilike.%${teacher}%,teacher_ref.eq.${teacher}`);
+  if (teacher) query = query.or(`teacher_name.ilike.${orValue(`%${escapeLike(teacher)}%`)},teacher_ref.eq.${orValue(teacher)}`);
 
   const { data, error } = await query.order("day", { ascending: true }).order("period_index", { ascending: true });
   if (error) {

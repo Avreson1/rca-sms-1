@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { isAppAccountSessionCurrent } from "@/lib/auth/revocation";
 import {
   createSessionToken,
   getSessionSecret,
@@ -21,6 +22,12 @@ export async function POST() {
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value, secret);
   if (!session) {
     return NextResponse.json({ success: false, error: "Session expired." }, { status: 401 });
+  }
+
+  // api/auth is outside the proxy matcher, so repeat its revocation check here:
+  // a suspended or reset account must not be able to keep refreshing a stale cookie.
+  if (session.epoch && !(await isAppAccountSessionCurrent(session.username, session.epoch))) {
+    return NextResponse.json({ success: false, error: "Session is no longer valid." }, { status: 401 });
   }
 
   const response = NextResponse.json({ success: true });
