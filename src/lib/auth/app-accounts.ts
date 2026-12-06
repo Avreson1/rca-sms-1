@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { escapeLike } from "@/lib/supabase/filters";
 import { promisify } from "node:util";
 import { getSupabaseServerClient, missingDatabaseConfig } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/rbac";
@@ -93,7 +94,7 @@ export async function verifyAppAccountCredentials(username: string, password: st
   const { data, error } = await supabase
     .from("app_accounts")
     .select("username, display_name, role, staff_id, email, status, token_epoch, password_hash, password_salt")
-    .ilike("username", username)
+    .ilike("username", escapeLike(username))
     .maybeSingle<CredentialRow>();
 
   if (error || !data) return null;

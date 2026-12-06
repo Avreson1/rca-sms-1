@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCrossSiteMutation } from "@/lib/auth/origin";
 import { cookies } from "next/headers";
 import { isAppAccountSessionCurrent } from "@/lib/auth/revocation";
 import {
@@ -14,7 +15,11 @@ export const dynamic = "force-dynamic";
 // the cookie itself and, while it is still valid, reissues it with a fresh
 // five-minute exp. Once the token has expired this returns 401 and the browser
 // is sent back to the sign-in door.
-export async function POST() {
+export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) {
+    return NextResponse.json({ success: false, error: "Cross-site request blocked." }, { status: 403 });
+  }
+
   const secret = getSessionSecret();
   if (!secret) return NextResponse.json({ success: false }, { status: 401 });
 
