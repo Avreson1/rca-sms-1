@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { databaseSetupRequired, databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -141,7 +142,7 @@ async function callerStaffId(
   const { data, error } = await supabase
     .from("staff")
     .select("staff_id, full_name, designation, status")
-    .ilike("username", session.username)
+    .ilike("username", escapeLike(session.username))
     .maybeSingle<StaffRow>();
 
   if (error) return { error: error.message };

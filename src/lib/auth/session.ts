@@ -18,6 +18,8 @@ export interface SessionUser {
    * environment accounts, which are not revocable and need no database lookup.
    */
   epoch?: number;
+  /** Unix seconds of the original sign-in. Never advanced by heartbeats. */
+  authAt?: number;
 }
 
 export const SESSION_COOKIE = "rca_session";
@@ -29,6 +31,11 @@ export const SESSION_COOKIE = "rca_session";
  * dropped when the browser closes, independent of this idle window.
  */
 export const SESSION_IDLE_SECONDS = 5 * 60;
+/**
+ * Hard ceiling on a session, measured from the original sign-in. Heartbeats
+ * slide the idle window but can never carry a session past this.
+ */
+export const SESSION_MAX_SECONDS = 12 * 60 * 60;
 
 const encoder = new TextEncoder();
 
@@ -67,6 +74,7 @@ export async function createSessionToken(user: SessionUser, secret: string): Pro
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     ...user,
+    authAt: user.authAt ?? now,
     iat: now - 30, // backdate by 30 seconds to absorb container/server clock drift
     exp: now + SESSION_IDLE_SECONDS,
   };
@@ -103,7 +111,10 @@ export async function verifySessionToken(
     if (typeof payload.exp !== "number" || payload.exp < now) return null;
     // Allow up to 60 seconds of future clock skew on iat if present
     if (typeof payload.iat === "number" && payload.iat > now + 60) return null;
+    const authAt = typeof payload.authAt === "number" ? payload.authAt : undefined;
+    if (authAt !== undefined && now - authAt > SESSION_MAX_SECONDS) return null;
     return {
+      authAt,
       username: String(payload.username),
       fullName: String(payload.fullName),
       role: payload.role,

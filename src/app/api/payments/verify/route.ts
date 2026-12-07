@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import { requireRole } from "@/lib/auth/guard";
 import {
   databaseUnavailable,
@@ -68,7 +69,7 @@ export async function GET(request: Request) {
   const { data: txData, error: txError } = await supabase
     .from("transactions")
     .select("ref, student_name, admission_no, amount, payment_channel, created_at, received_by, bank_reference")
-    .or(`bank_reference.ilike.${normalizedId},ref.ilike.${normalizedId}`)
+    .or(`bank_reference.ilike.${orValue(escapeLike(normalizedId))},ref.ilike.${orValue(escapeLike(normalizedId))}`)
     .maybeSingle();
 
   if (txError) {

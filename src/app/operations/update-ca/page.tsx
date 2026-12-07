@@ -388,16 +388,14 @@ export default function UpdateCAPage() {
   };
 
   // Filtered students by class and search with fallback to normalized arm matching & classId
-  const filteredStudents = useMemo(() => {
-    return students.filter((s) => {
-      const matchesClass = matchesClassArm(s.className, selectedClass, classes, s.classId);
-      const matchesSearch =
-        !searchQuery.trim() ||
-        s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.admissionNo.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesClass && matchesSearch;
-    });
-  }, [students, selectedClass, classes, searchQuery]);
+  const filteredStudents = students.filter((s) => {
+    const matchesClass = matchesClassArm(s.className, selectedClass, classes, s.classId);
+    const matchesSearch =
+      !searchQuery.trim() ||
+      s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.admissionNo.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesClass && matchesSearch;
+  });
 
   // Statistics calculated dynamically from live scores
   const stats = useMemo(() => {

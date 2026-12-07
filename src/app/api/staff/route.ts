@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import { requireRole, requireRoleSession } from "@/lib/auth/guard";
 import { ASSIGNABLE_ROLES, createAppAccount, getAppAccountByUsername, setAppAccountStatus } from "@/lib/auth/app-accounts";
 import type { UserRole } from "@/lib/rbac";
@@ -205,7 +206,7 @@ export async function PATCH(request: Request) {
   if (body.staffId !== undefined || body.staff_id !== undefined) {
     const rawStaffId = ((body.staffId ?? body.staff_id) as string).trim();
     if (rawStaffId && rawStaffId.toLowerCase() !== existing.staff_id.toLowerCase()) {
-      const { data: dup } = await supabase.from("staff").select("id").ilike("staff_id", rawStaffId).neq("id", existing.id).maybeSingle();
+      const { data: dup } = await supabase.from("staff").select("id").ilike("staff_id", escapeLike(rawStaffId)).neq("id", existing.id).maybeSingle();
       if (dup) return NextResponse.json({ success: false, error: "Staff ID already assigned to another staff member" }, { status: 409 });
       updateData.staff_id = rawStaffId;
     }
@@ -214,7 +215,7 @@ export async function PATCH(request: Request) {
   if (typeof body.username === "string" && body.username.trim()) {
     const rawUser = body.username.trim().toLowerCase();
     if (rawUser !== existing.username.toLowerCase()) {
-      const { data: dup } = await supabase.from("staff").select("id").ilike("username", rawUser).neq("id", existing.id).maybeSingle();
+      const { data: dup } = await supabase.from("staff").select("id").ilike("username", escapeLike(rawUser)).neq("id", existing.id).maybeSingle();
       if (dup) return NextResponse.json({ success: false, error: "Username already assigned to another staff member" }, { status: 409 });
       updateData.username = rawUser;
     }
@@ -223,7 +224,7 @@ export async function PATCH(request: Request) {
   if (typeof body.email === "string" && body.email.trim()) {
     const rawEmail = body.email.trim().toLowerCase();
     if (rawEmail !== existing.email.toLowerCase()) {
-      const { data: dup } = await supabase.from("staff").select("id").ilike("email", rawEmail).neq("id", existing.id).maybeSingle();
+      const { data: dup } = await supabase.from("staff").select("id").ilike("email", escapeLike(rawEmail)).neq("id", existing.id).maybeSingle();
       if (dup) return NextResponse.json({ success: false, error: "Email address already registered to another staff member" }, { status: 409 });
       updateData.email = rawEmail;
     }
@@ -330,7 +331,7 @@ export async function PATCH(request: Request) {
   if (updateData.role) accountUpdates.role = updateData.role;
 
   if (Object.keys(accountUpdates).length > 0) {
-    await supabase.from("app_accounts").update(accountUpdates).or(`staff_id.eq.${oldStaffId},username.eq.${existing.username}`);
+    await supabase.from("app_accounts").update(accountUpdates).or(`staff_id.eq.${orValue(String(oldStaffId))},username.eq.${orValue(String(existing.username))}`);
   }
 
   await supabase.from("id_cards").update({ holder_ref: newStaffId, holder_name: newFullName, updated_at: new Date().toISOString() }).eq("holder_type", "staff").eq("holder_ref", oldStaffId);

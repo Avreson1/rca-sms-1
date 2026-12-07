@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCrossSiteMutation } from "@/lib/auth/origin";
 import { verifyCredentials } from "@/lib/auth/accounts";
 import {
   loginAttemptKey,
@@ -10,6 +11,10 @@ import {
 import { createSessionToken, getSessionSecret, SESSION_COOKIE } from "@/lib/auth/session";
 
 export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) {
+    return NextResponse.json({ success: false, error: "Cross-site request blocked." }, { status: 403 });
+  }
+
   const secret = getSessionSecret();
   if (!secret) {
     return NextResponse.json(

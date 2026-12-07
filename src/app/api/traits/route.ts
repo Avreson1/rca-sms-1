@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike } from "@/lib/supabase/filters";
 import { requireRoleSession } from "@/lib/auth/guard";
 import { guardianScope } from "@/lib/auth/guardian-links";
 import { databaseSetupRequired, databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
@@ -262,7 +263,7 @@ export async function POST(request: Request) {
   const { data: student, error: lookupError } = await supabase
     .from("students")
     .select("id, full_name, class_name, admission_no")
-    .ilike("admission_no", admissionNo)
+    .ilike("admission_no", escapeLike(admissionNo))
     .maybeSingle<{ id: string; full_name: string; class_name: string; admission_no: string }>();
 
   if (lookupError) return NextResponse.json({ success: false, error: lookupError.message }, { status: 502 });

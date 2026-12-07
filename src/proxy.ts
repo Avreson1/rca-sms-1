@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isCrossSiteMutation } from "@/lib/auth/origin";
 import { isAppAccountSessionCurrent } from "@/lib/auth/revocation";
 import { getSessionSecret, SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
 import { DATABASE_FLAG_COOKIE } from "@/lib/supabase/client";
@@ -28,6 +29,9 @@ function stampDatabaseFlag(response: NextResponse) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/") && isCrossSiteMutation(request)) {
+    return NextResponse.json({ success: false, error: "Cross-site request blocked." }, { status: 403 });
+  }
   const secret = getSessionSecret();
   const session = secret
     ? await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, secret)

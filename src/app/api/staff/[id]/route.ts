@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { escapeLike, orValue } from "@/lib/supabase/filters";
 import { requireRole, requireRoleSession } from "@/lib/auth/guard";
 import { databaseUnavailable, getSupabaseServerClient } from "@/lib/supabase/server";
 import { filterStaffColumns } from "@/lib/supabase/schema-guards";
@@ -91,7 +92,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const { data: dupStaff, error: dupErr } = await supabase
         .from("staff")
         .select("id")
-        .ilike("staff_id", normalizedStaffId)
+        .ilike("staff_id", escapeLike(normalizedStaffId))
         .neq("id", existing.id)
         .maybeSingle();
 
@@ -118,7 +119,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const { data: dupUser, error: dupErr } = await supabase
         .from("staff")
         .select("id")
-        .ilike("username", normalizedUser)
+        .ilike("username", escapeLike(normalizedUser))
         .neq("id", existing.id)
         .maybeSingle();
 
@@ -145,7 +146,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const { data: dupEmail, error: dupErr } = await supabase
         .from("staff")
         .select("id")
-        .ilike("email", normalizedEmail)
+        .ilike("email", escapeLike(normalizedEmail))
         .neq("id", existing.id)
         .maybeSingle();
 
@@ -191,7 +192,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const { data: matchedArm } = await supabase
         .from("class_arms")
         .select("id, name, section")
-        .or(`name.eq."${classIdentifier}",id.eq."${classIdentifier}"`)
+        .or(`name.eq.${orValue(classIdentifier)},id.eq.${orValue(classIdentifier)}`)
         .maybeSingle();
 
       if (matchedArm) {
@@ -347,7 +348,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     await supabase
       .from("app_accounts")
       .update(accountUpdates)
-      .or(`staff_id.eq.${oldStaffId},username.eq.${existing.username}`);
+      .or(`staff_id.eq.${orValue(String(oldStaffId))},username.eq.${orValue(String(existing.username))}`);
   }
 
   // B. Sync to id_cards

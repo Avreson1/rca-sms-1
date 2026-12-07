@@ -36,13 +36,13 @@ export function SiteHeader() {
 
         <nav className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-500 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -73,13 +73,13 @@ export function SiteHeader() {
           <ul className="space-y-1">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
-                <a
+                <Link
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
                   className="block min-h-11 rounded-xl px-3 py-3 text-[13px] font-semibold text-slate-600 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
